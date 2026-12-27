@@ -10,7 +10,8 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 .ot-menu > button:hover { background: var(--joplin-background-color-hover3); }
 .ot-swatches { display: grid; grid-template-columns: repeat(4, 22px); gap: 6px; padding: 6px 8px; }
 .ot-swatches button { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
-#ot-root { display: flex; flex-direction: column; height: 100%; }
+/* Joplin wraps the panel in a div with no height, so pin the root to the viewport */
+#ot-root { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .ot-list { flex: 1; min-height: 0; overflow: auto; }
 .ot-footer { flex: none; padding: 8px; }
 .ot-status { padding-bottom: 6px; font-size: .85em; opacity: .7; }
@@ -23,3 +24,7 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 .ot-drop { outline: 1px dashed var(--joplin-color); outline-offset: -2px; }
 .ot-input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--joplin-background-color); border: 1px solid var(--joplin-divider-color); }
 .ot-list { padding-bottom: 24px; }
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-thumb { background: var(--joplin-scrollbar-thumb-color, rgba(128,128,128,.4)); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--joplin-scrollbar-thumb-color-hover, rgba(128,128,128,.7)); }
+.ot-section { margin-top: 10px; padding-top: 8px; padding-bottom: 8px; font-weight: bold; text-transform: uppercase; }
