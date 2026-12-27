@@ -2,17 +2,17 @@
 const FOLDER = 2; // Joplin ModelType.Folder
 const COLOR_KEY = 'color';
 const STRINGS = {
-	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors' },
-	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками' },
-	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками' },
+	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors', title: 'Notebooks', collapse: 'Collapse / expand all', rename: 'Rename', del: 'Delete', trash: 'Trash', restore: 'Restore', purge: 'Delete permanently', empty: 'Empty trash', askDelete: 'Move to trash', askMove: 'Move the notebook' },
+	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками', title: 'Блокноты', collapse: 'Свернуть / развернуть все', rename: 'Переименовать', del: 'Удалить', trash: 'Корзина', restore: 'Восстановить', purge: 'Удалить навсегда', empty: 'Очистить корзину', askDelete: 'Переместить в корзину', askMove: 'Переместить блокнот' },
+	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками', title: 'Нотатники', collapse: 'Згорнути / розгорнути все', rename: 'Перейменувати', del: 'Видалити', trash: 'Кошик', restore: 'Відновити', purge: 'Видалити назавжди', empty: 'Очистити кошик', askDelete: 'Перемістити в кошик', askMove: 'Перемістити нотатник' },
 };
 
-async function fetchAll(path, fields) {
+async function fetchAll(path, fields, extra) {
 	const items = [];
 	let page = 1;
 	let res;
 	do {
-		res = await joplin.data.get(path, { fields, page: page++, limit: 100 });
+		res = await joplin.data.get(path, { fields, page: page++, limit: 100, ...extra });
 		items.push(...res.items);
 	} while (res.has_more);
 	return items;
@@ -39,8 +39,15 @@ joplin.plugins.register({
 		let lastSent = '';
 
 		async function getState() {
-			const folders = await fetchAll(['folders'], 'id,parent_id,title,icon');
-			const notes = await fetchAll(['notes'], 'id,parent_id,title,is_todo,todo_completed');
+			const all = { include_deleted: 1 };
+			const allFolders = await fetchAll(['folders'], 'id,parent_id,title,icon,deleted_time', all);
+			const allNotes = await fetchAll(['notes'], 'id,parent_id,title,is_todo,todo_completed,deleted_time', all);
+			const folders = allFolders.filter(f => !f.deleted_time);
+			const notes = allNotes.filter(n => !n.deleted_time);
+			const trash = {
+				folders: allFolders.filter(f => f.deleted_time).map(f => ({ id: f.id, parent_id: f.parent_id, title: f.title })),
+				notes: allNotes.filter(n => n.deleted_time).map(n => ({ id: n.id, parent_id: n.parent_id, title: n.title })),
+			};
 			await Promise.all(folders.map(async f => colors.set(f.id, (await joplin.data.userDataGet(FOLDER, f.id, COLOR_KEY)) || '')));
 			const note = await joplin.workspace.selectedNote();
 			const selected = note ? note.id : '';
@@ -64,6 +71,7 @@ joplin.plugins.register({
 				selected,
 				expanded: [...expanded],
 				notes,
+				trash,
 				folders: folders.map(f => {
 					let emoji = '';
 					try { emoji = JSON.parse(f.icon).emoji || ''; } catch (e) { /* no icon set */ }
@@ -85,7 +93,25 @@ joplin.plugins.register({
 			joplin.views.panels.postMessage(panel, state);
 		}
 
-		await joplin.views.panels.onMessage(panel, async msg => {
+		const confirm = async text => (await joplin.views.dialogs.showMessageBox(text)) === 0;
+		const pathOf = msg => [msg.kind === 'folder' ? 'folders' : 'notes', msg.id];
+
+		async function move(msg) {
+			if (msg.kind === 'note') {
+				if (msg.to) await joplin.data.put(['notes', msg.id], null, { parent_id: msg.to });
+				return;
+			}
+			const folders = await fetchAll(['folders'], 'id,parent_id,title');
+			const byId = new Map(folders.map(f => [f.id, f]));
+			// A notebook cannot go into itself or into its own sub-notebook
+			for (let id = msg.to; byId.has(id); id = byId.get(id).parent_id) if (id === msg.id) return;
+			const folder = byId.get(msg.id);
+			if (!folder || folder.parent_id === msg.to) return;
+			const target = byId.has(msg.to) ? byId.get(msg.to).title : '/';
+			if (await confirm(`${t.askMove} "${folder.title}" → "${target}"?`)) await joplin.data.put(['folders', msg.id], null, { parent_id: msg.to });
+		}
+
+		async function act(msg) {
 			if (msg.type === 'toggle') {
 				if (!expanded.delete(msg.id)) expanded.add(msg.id);
 				await saveExpanded();
@@ -97,12 +123,37 @@ joplin.plugins.register({
 			} else if (msg.type === 'newNote') {
 				const note = await joplin.data.post(['notes'], null, { title: '', parent_id: msg.id });
 				await joplin.commands.execute('openNote', note.id);
+			} else if (msg.type === 'collapseAll') {
+				if (expanded.size) expanded.clear();
+				else (await fetchAll(['folders'], 'id')).forEach(f => expanded.add(f.id));
+				await saveExpanded();
+			} else if (msg.type === 'rename') {
+				await joplin.data.put(pathOf(msg), null, { title: msg.title });
+			} else if (msg.type === 'delete') {
+				if (await confirm(`${t.askDelete}: "${msg.title}"?`)) await joplin.data.delete(pathOf(msg));
+			} else if (msg.type === 'move') {
+				await move(msg);
+			} else if (msg.type === 'restore') {
+				await joplin.commands.execute(msg.kind === 'folder' ? 'restoreFolder' : 'restoreNote', [msg.id]);
+			} else if (msg.type === 'purge') {
+				await joplin.commands.execute('permanentlyDeleteNote', [msg.id]);
+			} else if (msg.type === 'emptyTrash') {
+				await joplin.commands.execute('emptyTrash');
 			} else if (msg.type === 'sync') {
 				// The command toggles: it starts a sync, or cancels the running one
 				const result = await joplin.commands.execute('synchronize');
 				if (result === 'sync') sync.running = true;
 			} else if (msg.type === 'newFolder') {
 				await joplin.commands.execute('newFolder', msg.id || null);
+			}
+		}
+
+		await joplin.views.panels.onMessage(panel, async msg => {
+			try {
+				await act(msg);
+			} catch (e) {
+				console.error('One Tree:', e);
+				await joplin.views.dialogs.showMessageBox(String(e.message || e));
 			}
 			return getState();
 		});

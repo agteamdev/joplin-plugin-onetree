@@ -2,6 +2,10 @@
 (() => {
 	const COLORS = ['#e53935', '#fb8c00', '#fdd835', '#00b96b', '#00acc1', '#1e88e5', '#6a00f4', '#d81b60'];
 	let state = null;
+	let editing = false;
+	let drag = null;
+	const TRASH = 'trash';
+	let trashOpen = false;
 
 	const el = (tag, className, text) => {
 		const node = document.createElement(tag);
@@ -22,7 +26,7 @@
 
 	function render() {
 		const root = document.getElementById('ot-root');
-		if (!root || !state) return;
+		if (!root || !state || editing || drag) return;
 		const open = new Set(state.expanded);
 		const list = el('div', 'ot-list');
 		const scroll = root.querySelector('.ot-list')?.scrollTop || 0;
@@ -30,6 +34,7 @@
 			state.folders.filter(f => f.parent_id === parent).sort(byTitle).forEach(f => {
 				const color = f.color || inherited;
 				const node = row(depth, color, { folder: f.id });
+				node.draggable = true;
 				const dot = el('span', 'ot-dot');
 				dot.style.background = color || 'transparent';
 				node.append(el('span', 'ot-arrow', open.has(f.id) ? '▾' : '▸'), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()));
@@ -38,6 +43,7 @@
 				walk(f.id, depth + 1, color);
 				state.notes.filter(n => n.parent_id === f.id).sort(byTitle).forEach(n => {
 					const item = row(depth + 1, color, { note: n.id, parent: f.id });
+					item.draggable = true;
 					if (n.id === state.selected) item.classList.add('ot-selected');
 					const icon = n.is_todo ? (n.todo_completed ? '☑' : '☐') : '📄';
 					item.append(el('span', 'ot-arrow'), el('span', 'ot-title', `${icon} ${n.title || state.t.untitled}`));
@@ -46,12 +52,41 @@
 			});
 		};
 		walk('', 0, '');
+
+		const head = row(0, '', { trashRoot: '1' });
+		head.append(el('span', 'ot-arrow', trashOpen ? '▾' : '▸'), el('span', 'ot-title', `🗑 ${state.t.trash}`));
+		list.append(head);
+		if (trashOpen) {
+			const { folders, notes } = state.trash;
+			const ids = new Set(folders.map(f => f.id));
+			const add = (kind, item, depth, icon) => {
+				const node = row(depth, '', { [TRASH]: kind, id: item.id });
+				node.append(el('span', 'ot-arrow'), el('span', 'ot-title', `${icon} ${item.title || state.t.untitled}`));
+				list.append(node);
+			};
+			const walkTrash = (f, depth) => {
+				add('folder', f, depth, '📁');
+				folders.filter(c => c.parent_id === f.id).sort(byTitle).forEach(c => walkTrash(c, depth + 1));
+				notes.filter(n => n.parent_id === f.id).sort(byTitle).forEach(n => add('note', n, depth + 1, '📄'));
+			};
+			folders.filter(f => !ids.has(f.parent_id)).sort(byTitle).forEach(f => walkTrash(f, 1));
+			notes.filter(n => !ids.has(n.parent_id)).sort(byTitle).forEach(n => add('note', n, 1, '📄'));
+		}
+
+		const header = el('div', 'ot-header');
+		const icon = (label, title, message) => {
+			const button = el('button', '', label);
+			button.title = title;
+			button.onclick = () => send(message);
+			return button;
+		};
+		header.append(el('span', 'ot-heading', state.t.title), icon('⇅', state.t.collapse, { type: 'collapseAll' }), icon('+', state.t.newRoot, { type: 'newFolder' }));
 		const footer = el('div', 'ot-footer');
 		if (state.sync.time) footer.append(el('div', 'ot-status', `${state.sync.errors ? state.t.failed : state.t.done}: ${state.sync.time}`));
 		const button = el('button', 'ot-sync', state.sync.running ? `✕ ${state.t.cancel}` : `⟳ ${state.t.sync}`);
 		button.onclick = () => send({ type: 'sync' });
 		footer.append(button);
-		root.replaceChildren(list, footer);
+		root.replaceChildren(header, list, footer);
 		list.scrollTop = scroll;
 	}
 
@@ -60,15 +95,51 @@
 		if (next) { state = next; render(); }
 	}
 
+	function startRename(target) {
+		const kind = target.dataset.folder ? 'folder' : 'note';
+		const id = target.dataset.folder || target.dataset.note;
+		const item = (kind === 'folder' ? state.folders : state.notes).find(x => x.id === id);
+		if (!item) return;
+		editing = true;
+		target.draggable = false;
+		const input = el('input', 'ot-input');
+		input.value = item.title;
+		target.querySelector('.ot-title').replaceWith(input);
+		input.focus();
+		input.select();
+		const finish = save => {
+			if (!editing) return;
+			editing = false;
+			const title = input.value.trim();
+			if (save && title && title !== item.title) send({ type: 'rename', kind, id, title });
+			else render();
+		};
+		input.onkeydown = e => {
+			if (e.key === 'Enter') finish(true);
+			if (e.key === 'Escape') finish(false);
+		};
+		input.onblur = () => finish(true);
+	}
+
 	function showMenu(event, target) {
 		closeMenu();
 		const menu = el('div', 'ot-menu');
 		const folder = target && (target.dataset.folder || target.dataset.parent);
-		const add = (label, message) => {
+		const add = (label, message, action) => {
 			const button = el('button', '', label);
-			button.onclick = () => { closeMenu(); send(message); };
+			button.onclick = () => { closeMenu(); if (action) action(); else send(message); };
 			menu.append(button);
 		};
+		const trashed = target && target.dataset[TRASH];
+		if (trashed || (target && target.dataset.trashRoot)) {
+			if (trashed) {
+				const id = target.dataset.id;
+				add(state.t.restore, { type: 'restore', kind: trashed, id });
+				if (trashed === 'note') add(state.t.purge, { type: 'purge', id });
+			}
+			add(state.t.empty, { type: 'emptyTrash' });
+			return place(menu, event);
+		}
 		if (target && target.dataset.folder) {
 			const swatches = el('div', 'ot-swatches');
 			COLORS.forEach(color => {
@@ -85,16 +156,29 @@
 			add(state.t.newSub, { type: 'newFolder', id: folder });
 		}
 		add(state.t.newRoot, { type: 'newFolder' });
+		if (target) {
+			const kind = target.dataset.folder ? 'folder' : 'note';
+			const id = target.dataset.folder || target.dataset.note;
+			const title = target.querySelector('.ot-title').textContent;
+			add(state.t.rename, null, () => startRename(target));
+			add(state.t.del, { type: 'delete', kind, id, title });
+		}
+		place(menu, event);
+	}
+
+	function place(menu, event) {
 		document.body.append(menu);
 		menu.style.left = `${Math.max(0, Math.min(event.clientX, window.innerWidth - menu.offsetWidth))}px`;
 		menu.style.top = `${Math.max(0, Math.min(event.clientY, window.innerHeight - menu.offsetHeight))}px`;
 	}
 
 	document.addEventListener('click', event => {
-		if (event.target.closest('.ot-menu')) return;
+		if (event.target.closest('.ot-menu, .ot-input')) return;
 		closeMenu();
 		const target = event.target.closest('.ot-row');
 		if (!target) return;
+		if (target.dataset.trashRoot) { trashOpen = !trashOpen; render(); return; }
+		if (target.dataset[TRASH]) return;
 		if (target.dataset.folder) send({ type: 'toggle', id: target.dataset.folder });
 		else send({ type: 'open', id: target.dataset.note });
 	});
@@ -103,6 +187,34 @@
 		if (state) showMenu(event, event.target.closest('.ot-row'));
 	});
 	document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+	// Drop target: a notebook (a note row stands for its notebook) or the empty area (top level)
+	const dropTarget = event => {
+		if (!drag || !event.target.closest('.ot-list')) return null;
+		const target = event.target.closest('.ot-row');
+		if (!target) return drag.kind === 'folder' ? '' : null;
+		return target.dataset.folder || target.dataset.parent || null;
+	};
+	const clearMark = () => document.querySelectorAll('.ot-drop').forEach(n => n.classList.remove('ot-drop'));
+	document.addEventListener('dragstart', event => {
+		const target = event.target.closest('.ot-row');
+		drag = target.dataset.folder ? { kind: 'folder', id: target.dataset.folder } : { kind: 'note', id: target.dataset.note };
+		event.dataTransfer.setData('text/plain', drag.id);
+	});
+	document.addEventListener('dragover', event => {
+		clearMark();
+		if (dropTarget(event) === null) return;
+		event.preventDefault();
+		event.target.closest('.ot-row')?.classList.add('ot-drop');
+	});
+	document.addEventListener('drop', event => {
+		event.preventDefault();
+		const to = dropTarget(event);
+		const moved = drag;
+		drag = null;
+		clearMark();
+		if (moved && to !== null) send({ type: 'move', ...moved, to });
+	});
+	document.addEventListener('dragend', () => { drag = null; clearMark(); render(); });
 	webviewApi.onMessage(event => { state = event.message; render(); });
 
 	// The script can load before the panel HTML is in place
