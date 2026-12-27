@@ -24,6 +24,9 @@
 		return node;
 	}
 
+	// open: true or false for a row with children, null for an empty one
+	const arrow = open => el('span', open === null ? 'ot-arrow' : `ot-arrow ${open ? 'ot-open' : 'ot-closed'}`);
+
 	function render() {
 		const root = document.getElementById('ot-root');
 		if (!root || !state || editing || drag) return;
@@ -37,7 +40,8 @@
 				node.draggable = true;
 				const dot = el('span', 'ot-dot');
 				dot.style.background = color || 'transparent';
-				node.append(el('span', 'ot-arrow', open.has(f.id) ? '▾' : '▸'), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()));
+				const filled = state.folders.some(c => c.parent_id === f.id) || state.notes.some(n => n.parent_id === f.id);
+				node.append(arrow(filled ? open.has(f.id) : null), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()));
 				list.append(node);
 				if (!open.has(f.id)) return;
 				walk(f.id, depth + 1, color);
@@ -55,12 +59,13 @@
 
 		const branch = (depth, open, label, data) => {
 			const node = row(depth, '', data);
-			node.append(el('span', 'ot-arrow', open ? '▾' : '▸'), el('span', 'ot-title', label));
+			node.append(arrow(open), el('span', 'ot-title', label));
 			list.append(node);
 			return node;
 		};
 		const head = row(0, '', { trashRoot: '1' });
-		head.append(el('span', 'ot-arrow', trashOpen ? '▾' : '▸'), el('span', 'ot-title', `🗑 ${state.t.trash}`));
+		const hasTrash = state.trash.folders.length + state.trash.notes.length > 0;
+		head.append(arrow(hasTrash ? trashOpen : null), el('span', 'ot-title', `🗑 ${state.t.trash}`));
 		list.append(head);
 		if (trashOpen) {
 			const { folders, notes } = state.trash;
@@ -79,14 +84,15 @@
 			notes.filter(n => !ids.has(n.parent_id)).sort(byTitle).forEach(n => add('note', n, 1, '📄'));
 		}
 
-		branch(0, state.tagsOpen, `🏷 ${state.t.tags}`, { tagRoot: '1' }).classList.add('ot-section');
+		branch(0, state.tags.length ? state.tagsOpen : null, `🏷 ${state.t.tags}`, { tagRoot: '1' }).classList.add('ot-section');
 		if (state.tagsOpen) {
 			[...state.tags].sort(byTitle).forEach(tag => {
-				const open = state.openTags.includes(tag.id);
-				branch(0, open, tag.title, { tag: tag.id });
-				if (!open) return;
 				const ids = new Set(state.tagNotes[tag.id]);
-				state.notes.filter(n => ids.has(n.id)).sort(byTitle).forEach(n => {
+				const tagged = state.notes.filter(n => ids.has(n.id));
+				const open = state.openTags.includes(tag.id);
+				branch(0, tagged.length ? open : null, tag.title, { tag: tag.id });
+				if (!open) return;
+				tagged.sort(byTitle).forEach(n => {
 					const item = row(1, '', { note: n.id, inTag: tag.id });
 					item.draggable = true;
 					if (n.id === state.selected) item.classList.add('ot-selected');

@@ -41,7 +41,7 @@ joplin.plugins.register({
 		const openTags = new Set();
 
 		async function getState() {
-			const all = { include_deleted: 1 };
+			const all = { include_deleted: '1' }; // Joplin only accepts the string
 			const allFolders = await fetchAll(['folders'], 'id,parent_id,title,icon,deleted_time', all);
 			const allNotes = await fetchAll(['notes'], 'id,parent_id,title,is_todo,todo_completed,deleted_time', all);
 			const folders = allFolders.filter(f => !f.deleted_time);
@@ -70,7 +70,8 @@ joplin.plugins.register({
 			const tags = await fetchAll(['tags'], 'id,title');
 			const tagNotes = {};
 			if (tagsOpen) {
-				for (const tag of tags.filter(x => openTags.has(x.id))) {
+				// All tags, so the panel knows which ones are empty
+				for (const tag of tags) {
 					tagNotes[tag.id] = (await fetchAll(['tags', tag.id, 'notes'], 'id')).map(n => n.id);
 				}
 			}
