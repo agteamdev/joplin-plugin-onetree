@@ -38,3 +38,7 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 .ot-swatches button { width: 13px; height: 13px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
 .ot-swatches button:hover { outline: 2px solid var(--joplin-color); outline-offset: 1px; }
 .ot-swatches .ot-nocolor { border: 1px solid var(--joplin-color); background: linear-gradient(135deg, transparent 44%, var(--joplin-color) 45% 55%, transparent 56%); }
+/* The drawings leave empty space inside their box, so pull the title closer */
+.ot-row .ot-icon { margin-right: -3px; }
+/* Faint line between the panel and the editor */
+#ot-root { border-right: 1px solid var(--joplin-divider-color, rgba(128,128,128,.3)); }
