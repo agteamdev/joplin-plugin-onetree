@@ -1,5 +1,5 @@
 html, body { margin: 0; padding: 0; height: 100%; }
-body { overflow: hidden; background: var(--joplin-background-color); color: var(--joplin-color); font: var(--joplin-font-size) var(--joplin-font-family); user-select: none; }
+body { overflow: hidden; background: var(--joplin-background-color); color: var(--joplin-color); font-family: var(--joplin-font-family); font-size: calc(var(--joplin-font-size) * 1.0833); user-select: none; }
 .ot-row { display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 4px; padding-right: 8px; border-left: 3px solid; cursor: pointer; white-space: nowrap; }
 .ot-row:hover, .ot-selected { background: var(--joplin-background-color-hover3); }
 .ot-arrow { width: 10px; flex: none; opacity: .6; }

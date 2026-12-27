@@ -53,6 +53,29 @@
 		};
 		walk('', 0, '');
 
+		const branch = (depth, open, label, data) => {
+			const node = row(depth, '', data);
+			node.append(el('span', 'ot-arrow', open ? '▾' : '▸'), el('span', 'ot-title', label));
+			list.append(node);
+			return node;
+		};
+		branch(0, state.tagsOpen, `🏷 ${state.t.tags}`, { tagRoot: '1' });
+		if (state.tagsOpen) {
+			[...state.tags].sort(byTitle).forEach(tag => {
+				const open = state.openTags.includes(tag.id);
+				branch(1, open, tag.title, { tag: tag.id });
+				if (!open) return;
+				const ids = new Set(state.tagNotes[tag.id]);
+				state.notes.filter(n => ids.has(n.id)).sort(byTitle).forEach(n => {
+					const item = row(2, '', { note: n.id, inTag: tag.id });
+					item.draggable = true;
+					if (n.id === state.selected) item.classList.add('ot-selected');
+					item.append(el('span', 'ot-arrow'), el('span', 'ot-title', `📄 ${n.title || state.t.untitled}`));
+					list.append(item);
+				});
+			});
+		}
+
 		const head = row(0, '', { trashRoot: '1' });
 		head.append(el('span', 'ot-arrow', trashOpen ? '▾' : '▸'), el('span', 'ot-title', `🗑 ${state.t.trash}`));
 		list.append(head);
@@ -96,9 +119,9 @@
 	}
 
 	function startRename(target) {
-		const kind = target.dataset.folder ? 'folder' : 'note';
-		const id = target.dataset.folder || target.dataset.note;
-		const item = (kind === 'folder' ? state.folders : state.notes).find(x => x.id === id);
+		const kind = target.dataset.tag ? 'tag' : target.dataset.folder ? 'folder' : 'note';
+		const id = target.dataset.tag || target.dataset.folder || target.dataset.note;
+		const item = { tag: state.tags, folder: state.folders, note: state.notes }[kind].find(x => x.id === id);
 		if (!item) return;
 		editing = true;
 		target.draggable = false;
@@ -140,6 +163,16 @@
 			add(state.t.empty, { type: 'emptyTrash' });
 			return place(menu, event);
 		}
+		if (target && target.dataset.tagRoot) return;
+		if (target && target.dataset.tag) {
+			add(state.t.rename, null, () => startRename(target));
+			add(state.t.del, { type: 'delete', kind: 'tag', id: target.dataset.tag, title: target.querySelector('.ot-title').textContent });
+			return place(menu, event);
+		}
+		if (target && target.dataset.note) {
+			add(state.t.editTags, { type: 'setTags', id: target.dataset.note });
+			if (target.dataset.inTag) add(state.t.untag, { type: 'untag', id: target.dataset.note, tag: target.dataset.inTag });
+		}
 		if (target && target.dataset.folder) {
 			const swatches = el('div', 'ot-swatches');
 			COLORS.forEach(color => {
@@ -177,6 +210,8 @@
 		closeMenu();
 		const target = event.target.closest('.ot-row');
 		if (!target) return;
+		if (target.dataset.tagRoot) { send({ type: 'toggleTags' }); return; }
+		if (target.dataset.tag) { send({ type: 'toggleTag', id: target.dataset.tag }); return; }
 		if (target.dataset.trashRoot) { trashOpen = !trashOpen; render(); return; }
 		if (target.dataset[TRASH]) return;
 		if (target.dataset.folder) send({ type: 'toggle', id: target.dataset.folder });
@@ -192,6 +227,7 @@
 		if (!drag || !event.target.closest('.ot-list')) return null;
 		const target = event.target.closest('.ot-row');
 		if (!target) return drag.kind === 'folder' ? '' : null;
+		if (target.dataset.tag) return drag.kind === 'note' ? `tag:${target.dataset.tag}` : null;
 		return target.dataset.folder || target.dataset.parent || null;
 	};
 	const clearMark = () => document.querySelectorAll('.ot-drop').forEach(n => n.classList.remove('ot-drop'));
@@ -212,7 +248,7 @@
 		const moved = drag;
 		drag = null;
 		clearMark();
-		if (moved && to !== null) send({ type: 'move', ...moved, to });
+		if (moved && to !== null) send({ type: 'move', ...moved, ...(to.startsWith('tag:') ? { tag: to.slice(4) } : { to }) });
 	});
 	document.addEventListener('dragend', () => { drag = null; clearMark(); render(); });
 	webviewApi.onMessage(event => { state = event.message; render(); });

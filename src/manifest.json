@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "com.agteamdev.onetree",
   "app_min_version": "3.0",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "One Tree",
   "description": "Notebooks and notes in one tree with notebook colors.",
   "author": "agteamdev",
