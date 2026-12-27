@@ -1,0 +1,12 @@
+html, body { margin: 0; padding: 0; height: 100%; }
+body { overflow: auto; background: var(--joplin-background-color); color: var(--joplin-color); font: var(--joplin-font-size) var(--joplin-font-family); user-select: none; }
+.ot-row { display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 4px; padding-right: 8px; border-left: 3px solid; cursor: pointer; white-space: nowrap; }
+.ot-row:hover, .ot-selected { background: var(--joplin-background-color-hover3); }
+.ot-arrow { width: 10px; flex: none; opacity: .6; }
+.ot-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ot-title { overflow: hidden; text-overflow: ellipsis; }
+.ot-menu { position: fixed; z-index: 10; display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--joplin-divider-color); border-radius: 6px; background: var(--joplin-background-color); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.ot-menu button { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 5px 8px; cursor: pointer; }
+.ot-menu > button:hover { background: var(--joplin-background-color-hover3); }
+.ot-swatches { display: grid; grid-template-columns: repeat(4, 22px); gap: 6px; padding: 6px 8px; }
+.ot-swatches button { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
