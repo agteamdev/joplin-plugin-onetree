@@ -13,6 +13,20 @@
 		if (text) node.textContent = text;
 		return node;
 	};
+	const PATHS = {
+		note: 'M4 2h5l3 3v9H4z M9 2v3h3',
+		todo: 'M3 3h10v10H3z',
+		done: 'M3 3h10v10H3z M5.5 8l2 2 3.5-4',
+		folder: 'M2 4h4l1.5 2H14v7H2z',
+		tag: 'M2 2h6l6 6-6 6-6-6z M5 5h.01',
+		trash: 'M3 4h10 M6 4V2h4v2 M4.5 4l.5 10h6l.5-10',
+	};
+	// Monochrome line icons that follow the theme text color
+	const icon = name => {
+		const node = el('span', 'ot-icon');
+		node.innerHTML = `<svg viewBox="0 0 16 16"><path d="${PATHS[name]}"/></svg>`;
+		return node;
+	};
 	const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true });
 	const closeMenu = () => document.querySelectorAll('.ot-menu').forEach(m => m.remove());
 
@@ -49,8 +63,8 @@
 					const item = row(depth + 1, color, { note: n.id, parent: f.id });
 					item.draggable = true;
 					if (n.id === state.selected) item.classList.add('ot-selected');
-					const icon = n.is_todo ? (n.todo_completed ? '☑' : '☐') : '📄';
-					item.append(el('span', 'ot-arrow'), el('span', 'ot-title', `${icon} ${n.title || state.t.untitled}`));
+					const kind = n.is_todo ? (n.todo_completed ? 'done' : 'todo') : 'note';
+					item.append(el('span', 'ot-arrow'), icon(kind), el('span', 'ot-title', n.title || state.t.untitled));
 					list.append(item);
 				});
 			});
@@ -65,26 +79,28 @@
 		};
 		const head = row(0, '', { trashRoot: '1' });
 		const hasTrash = state.trash.folders.length + state.trash.notes.length > 0;
-		head.append(arrow(hasTrash ? trashOpen : null), el('span', 'ot-title', `🗑 ${state.t.trash}`));
+		head.append(arrow(hasTrash ? trashOpen : null), icon('trash'), el('span', 'ot-title', state.t.trash));
 		list.append(head);
 		if (trashOpen) {
 			const { folders, notes } = state.trash;
 			const ids = new Set(folders.map(f => f.id));
-			const add = (kind, item, depth, icon) => {
+			const add = (kind, item, depth) => {
 				const node = row(depth, '', { [TRASH]: kind, id: item.id });
-				node.append(el('span', 'ot-arrow'), el('span', 'ot-title', `${icon} ${item.title || state.t.untitled}`));
+				node.append(el('span', 'ot-arrow'), icon(kind), el('span', 'ot-title', item.title || state.t.untitled));
 				list.append(node);
 			};
 			const walkTrash = (f, depth) => {
-				add('folder', f, depth, '📁');
+				add('folder', f, depth);
 				folders.filter(c => c.parent_id === f.id).sort(byTitle).forEach(c => walkTrash(c, depth + 1));
-				notes.filter(n => n.parent_id === f.id).sort(byTitle).forEach(n => add('note', n, depth + 1, '📄'));
+				notes.filter(n => n.parent_id === f.id).sort(byTitle).forEach(n => add('note', n, depth + 1));
 			};
 			folders.filter(f => !ids.has(f.parent_id)).sort(byTitle).forEach(f => walkTrash(f, 1));
-			notes.filter(n => !ids.has(n.parent_id)).sort(byTitle).forEach(n => add('note', n, 1, '📄'));
+			notes.filter(n => !ids.has(n.parent_id)).sort(byTitle).forEach(n => add('note', n, 1));
 		}
 
-		branch(0, state.tags.length ? state.tagsOpen : null, `🏷 ${state.t.tags}`, { tagRoot: '1' }).classList.add('ot-section');
+		const section = branch(0, state.tags.length ? state.tagsOpen : null, state.t.tags, { tagRoot: '1' });
+		section.classList.add('ot-section');
+		section.firstChild.after(icon('tag'));
 		if (state.tagsOpen) {
 			[...state.tags].sort(byTitle).forEach(tag => {
 				const ids = new Set(state.tagNotes[tag.id]);
@@ -96,20 +112,20 @@
 					const item = row(1, '', { note: n.id, inTag: tag.id });
 					item.draggable = true;
 					if (n.id === state.selected) item.classList.add('ot-selected');
-					item.append(el('span', 'ot-arrow'), el('span', 'ot-title', `📄 ${n.title || state.t.untitled}`));
+					item.append(el('span', 'ot-arrow'), icon('note'), el('span', 'ot-title', n.title || state.t.untitled));
 					list.append(item);
 				});
 			});
 		}
 
 		const header = el('div', 'ot-header');
-		const icon = (label, title, message) => {
+		const headerButton = (label, title, message) => {
 			const button = el('button', '', label);
 			button.title = title;
 			button.onclick = () => send(message);
 			return button;
 		};
-		header.append(el('span', 'ot-heading', state.t.title), icon('⇅', state.t.collapse, { type: 'collapseAll' }), icon('+', state.t.newRoot, { type: 'newFolder' }));
+		header.append(el('span', 'ot-heading', state.t.title), headerButton('⇅', state.t.collapse, { type: 'collapseAll' }), headerButton('+', state.t.newRoot, { type: 'newFolder' }));
 		const footer = el('div', 'ot-footer');
 		if (state.sync.time) footer.append(el('div', 'ot-status', `${state.sync.errors ? state.t.failed : state.t.done}: ${state.sync.time}`));
 		const button = el('button', 'ot-sync', state.sync.running ? `✕ ${state.t.cancel}` : `⟳ ${state.t.sync}`);
@@ -150,57 +166,62 @@
 		input.onblur = () => finish(true);
 	}
 
+	// Menu groups: create, edit, delete, then notebook colors
 	function showMenu(event, target) {
 		closeMenu();
+		const data = target ? target.dataset : {};
+		if (data.tagRoot) return;
 		const menu = el('div', 'ot-menu');
-		const folder = target && (target.dataset.folder || target.dataset.parent);
-		const add = (label, message, action) => {
-			const button = el('button', '', label);
-			button.onclick = () => { closeMenu(); if (action) action(); else send(message); };
-			menu.append(button);
+		let gap = false;
+		const separator = () => { gap = menu.childElementCount > 0; };
+		const append = node => {
+			if (gap) menu.append(el('hr'));
+			gap = false;
+			menu.append(node);
 		};
-		const trashed = target && target.dataset[TRASH];
-		if (trashed || (target && target.dataset.trashRoot)) {
-			if (trashed) {
-				const id = target.dataset.id;
-				add(state.t.restore, { type: 'restore', kind: trashed, id });
-				if (trashed === 'note') add(state.t.purge, { type: 'purge', id });
-			}
-			add(state.t.empty, { type: 'emptyTrash' });
-			return place(menu, event);
-		}
-		if (target && target.dataset.tagRoot) return;
-		if (target && target.dataset.tag) {
+		const add = (label, message, action, className) => {
+			const button = el('button', className, label);
+			button.onclick = () => { closeMenu(); if (action) action(); else send(message); };
+			append(button);
+		};
+		const title = () => target.querySelector('.ot-title').textContent;
+		const remove = (kind, id) => add(state.t.del, { type: 'delete', kind, id, title: title() }, null, 'ot-danger');
+
+		if (data[TRASH] || data.trashRoot) {
+			if (data[TRASH]) add(state.t.restore, { type: 'restore', kind: data[TRASH], id: data.id });
+			if (data[TRASH] === 'note') add(state.t.purge, { type: 'purge', id: data.id }, null, 'ot-danger');
+			separator();
+			add(state.t.empty, { type: 'emptyTrash' }, null, 'ot-danger');
+		} else if (data.tag) {
 			add(state.t.rename, null, () => startRename(target));
-			add(state.t.del, { type: 'delete', kind: 'tag', id: target.dataset.tag, title: target.querySelector('.ot-title').textContent });
-			return place(menu, event);
-		}
-		if (target && target.dataset.note) {
-			add(state.t.editTags, { type: 'setTags', id: target.dataset.note });
-			if (target.dataset.inTag) add(state.t.untag, { type: 'untag', id: target.dataset.note, tag: target.dataset.inTag });
-		}
-		if (target && target.dataset.folder) {
+			remove('tag', data.tag);
+		} else if (data.note) {
+			if (data.parent) add(state.t.newNote, { type: 'newNote', id: data.parent });
+			separator();
+			add(state.t.rename, null, () => startRename(target));
+			add(state.t.editTags, { type: 'setTags', id: data.note });
+			if (data.inTag) add(state.t.untag, { type: 'untag', id: data.note, tag: data.inTag });
+			separator();
+			remove('note', data.note);
+		} else if (data.folder) {
+			const id = data.folder;
+			add(state.t.newNote, { type: 'newNote', id });
+			add(state.t.newSub, { type: 'newFolder', id });
+			separator();
+			add(state.t.rename, null, () => startRename(target));
+			remove('folder', id);
+			separator();
 			const swatches = el('div', 'ot-swatches');
-			COLORS.forEach(color => {
-				const button = el('button');
+			[...COLORS, ''].forEach(color => {
+				const button = el('button', color ? '' : 'ot-nocolor');
 				button.style.background = color;
-				button.onclick = () => { closeMenu(); send({ type: 'color', id: folder, color }); };
+				if (!color) button.title = state.t.noColor;
+				button.onclick = () => { closeMenu(); send({ type: 'color', id, color }); };
 				swatches.append(button);
 			});
-			menu.append(swatches);
-			add(state.t.noColor, { type: 'color', id: folder, color: '' });
-		}
-		if (folder) {
-			add(state.t.newNote, { type: 'newNote', id: folder });
-			add(state.t.newSub, { type: 'newFolder', id: folder });
-		}
-		add(state.t.newRoot, { type: 'newFolder' });
-		if (target) {
-			const kind = target.dataset.folder ? 'folder' : 'note';
-			const id = target.dataset.folder || target.dataset.note;
-			const title = target.querySelector('.ot-title').textContent;
-			add(state.t.rename, null, () => startRename(target));
-			add(state.t.del, { type: 'delete', kind, id, title });
+			append(swatches);
+		} else {
+			add(state.t.newRoot, { type: 'newFolder' });
 		}
 		place(menu, event);
 	}
