@@ -24,7 +24,8 @@
 		const root = document.getElementById('ot-root');
 		if (!root || !state) return;
 		const open = new Set(state.expanded);
-		const list = el('div');
+		const list = el('div', 'ot-list');
+		const scroll = root.querySelector('.ot-list')?.scrollTop || 0;
 		const walk = (parent, depth, inherited) => {
 			state.folders.filter(f => f.parent_id === parent).sort(byTitle).forEach(f => {
 				const color = f.color || inherited;
@@ -45,7 +46,13 @@
 			});
 		};
 		walk('', 0, '');
-		root.replaceChildren(list);
+		const footer = el('div', 'ot-footer');
+		if (state.sync.time) footer.append(el('div', 'ot-status', `${state.sync.errors ? state.t.failed : state.t.done}: ${state.sync.time}`));
+		const button = el('button', 'ot-sync', state.sync.running ? `✕ ${state.t.cancel}` : `⟳ ${state.t.sync}`);
+		button.onclick = () => send({ type: 'sync' });
+		footer.append(button);
+		root.replaceChildren(list, footer);
+		list.scrollTop = scroll;
 	}
 
 	async function send(message) {

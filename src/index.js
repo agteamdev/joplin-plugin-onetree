@@ -2,9 +2,9 @@
 const FOLDER = 2; // Joplin ModelType.Folder
 const COLOR_KEY = 'color';
 const STRINGS = {
-	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…' },
-	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…' },
-	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…' },
+	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors' },
+	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками' },
+	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками' },
 };
 
 async function fetchAll(path, fields) {
@@ -25,7 +25,9 @@ async function locale() {
 
 joplin.plugins.register({
 	onStart: async function() {
-		const t = STRINGS[String(await locale() || 'en').slice(0, 2)] || STRINGS.en;
+		const lang = String(await locale() || 'en').replace('_', '-');
+		const t = STRINGS[lang.slice(0, 2)] || STRINGS.en;
+		const sync = { running: false, time: '', errors: false };
 		await joplin.settings.registerSettings({
 			expanded: { type: 2, value: '[]', public: false, label: 'Expanded notebooks' },
 		});
@@ -58,6 +60,7 @@ joplin.plugins.register({
 
 			return {
 				t,
+				sync: { ...sync },
 				selected,
 				expanded: [...expanded],
 				notes,
@@ -94,6 +97,10 @@ joplin.plugins.register({
 			} else if (msg.type === 'newNote') {
 				const note = await joplin.data.post(['notes'], null, { title: '', parent_id: msg.id });
 				await joplin.commands.execute('openNote', note.id);
+			} else if (msg.type === 'sync') {
+				// The command toggles: it starts a sync, or cancels the running one
+				const result = await joplin.commands.execute('synchronize');
+				if (result === 'sync') sync.running = true;
 			} else if (msg.type === 'newFolder') {
 				await joplin.commands.execute('newFolder', msg.id || null);
 			}
@@ -124,7 +131,18 @@ joplin.plugins.register({
 		};
 		await joplin.workspace.onNoteSelectionChange(safeRefresh);
 		await joplin.workspace.onNoteChange(safeRefresh);
-		await joplin.workspace.onSyncComplete(safeRefresh);
+		await joplin.workspace.onSyncComplete(async event => {
+			sync.running = false;
+			sync.errors = !!(event && event.withErrors);
+			sync.time = new Date().toLocaleString(lang);
+			await safeRefresh();
+		});
+		try {
+			await joplin.workspace.onSyncStart(async () => {
+				sync.running = true;
+				await safeRefresh();
+			});
+		} catch (e) { console.warn('One Tree: no sync start event in this Joplin version', e); }
 		// The plugin API has no notebook change event, so poll as well
 		setInterval(safeRefresh, 5000);
 	},
