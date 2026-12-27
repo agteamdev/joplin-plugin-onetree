@@ -41,4 +41,4 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 /* The drawings leave empty space inside their box, so pull the title closer */
 .ot-row .ot-icon { margin-right: -3px; }
 /* Faint line between the panel and the editor */
-#ot-root { border-right: 1px solid var(--joplin-divider-color, rgba(128,128,128,.3)); }
+#ot-root { border-right: 1px solid color-mix(in srgb, var(--joplin-color) 8%, transparent); }
