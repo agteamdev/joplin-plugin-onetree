@@ -25,13 +25,12 @@ The plugin has no settings of its own. It follows the language selected in Jopli
 
 ## Install
 
-Build the plugin:
+- **From file:** download `joplin-plugin-onetree-<version>.jpl` from the [releases page](https://github.com/agteamdev/joplin-plugin-onetree/releases), then in Joplin open Tools → Options → Plugins → gear icon → Install from file, and restart.
+- **From source:** run the build and install `dist/com.agteamdev.onetree.jpl` the same way.
 
 ```bash
 ./build.sh
 ```
-
-In Joplin open Tools → Options → Plugins → gear icon → Install from file, pick `dist/com.agteamdev.onetree.jpl` and restart.
 
 Drag the panel to the left with View → Change application layout. Hide the standard columns with View → "One Tree: show/hide standard sidebar and note list".
 
