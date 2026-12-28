@@ -52,8 +52,8 @@
 				const color = f.color || inherited;
 				const node = row(depth, color, { folder: f.id });
 				node.draggable = true;
-				const dot = el('span', 'ot-dot');
-				dot.style.background = color || 'transparent';
+				const dot = color ? el('span', 'ot-dot') : '';
+				if (dot) dot.style.background = color;
 				const filled = state.folders.some(c => c.parent_id === f.id) || state.notes.some(n => n.parent_id === f.id);
 				node.append(arrow(filled ? open.has(f.id) : null), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()));
 				list.append(node);
@@ -227,6 +227,7 @@
 	}
 
 	function place(menu, event) {
+		window.focus(); // without focus there is no blur to close the menu
 		document.body.append(menu);
 		menu.style.left = `${Math.max(0, Math.min(event.clientX, window.innerWidth - menu.offsetWidth))}px`;
 		menu.style.top = `${Math.max(0, Math.min(event.clientY, window.innerHeight - menu.offsetHeight))}px`;
@@ -278,6 +279,16 @@
 		if (moved && to !== null) send({ type: 'move', ...moved, ...(to.startsWith('tag:') ? { tag: to.slice(4) } : { to }) });
 	});
 	document.addEventListener('dragend', () => { drag = null; clearMark(); render(); });
+	// Clicks outside the panel (editor, other columns) only show up here as a lost focus
+	window.addEventListener('blur', closeMenu);
+	document.addEventListener('mousedown', event => {
+		if (!event.target.closest('.ot-menu')) closeMenu();
+	}, true);
+	// Tooltip with the full name, only when it is cut off
+	document.addEventListener('mouseover', event => {
+		const title = event.target.closest('.ot-row')?.querySelector('.ot-title');
+		if (title) title.parentElement.title = title.scrollWidth > title.clientWidth ? title.textContent : '';
+	});
 	webviewApi.onMessage(event => { state = event.message; render(); });
 
 	// The script can load before the panel HTML is in place
