@@ -6,6 +6,8 @@
 	let drag = null;
 	const TRASH = 'trash';
 	let trashOpen = false;
+	let conflictsOpen = false;
+	let showAll = false;
 
 	const el = (tag, className, text) => {
 		const node = document.createElement(tag);
@@ -17,6 +19,8 @@
 		note: 'M4 2h5l3 3v9H4z M9 2v3h3',
 		todo: 'M3 3h10v10H3z',
 		done: 'M3 3h10v10H3z M5.5 8l2 2 3.5-4',
+		all: 'M5 2h8v9H5z M3 5v9h8',
+		conflict: 'M8 2l6.5 12h-13z M8 6v4 M8 12h.01',
 		folder: 'M2 4h4l1.5 2H14v7H2z',
 		tag: 'M2 2h6l6 6-6 6-6-6z M5 5h.01',
 		trash: 'M3 4h10 M6 4V2h4v2 M4.5 4l.5 10h6l.5-10',
@@ -41,6 +45,18 @@
 	// open: true or false for a row with children, null for an empty one
 	const arrow = open => el('span', open === null ? 'ot-arrow' : `ot-arrow ${open ? 'ot-open' : 'ot-closed'}`);
 
+	const count = n => (n ? el('span', 'ot-count', String(n)) : '');
+	const noteKind = n => (n.is_todo ? (n.todo_completed ? 'done' : 'todo') : 'note');
+	const noteRow = (n, depth, color, data) => {
+		const node = row(depth, color, { note: n.id, ...data });
+		if (n.id === state.selected) node.classList.add('ot-selected');
+		node.append(el('span', 'ot-arrow'), icon(noteKind(n)), el('span', 'ot-title', n.title || state.t.untitled));
+		return node;
+	};
+	// Like Joplin: a collapsed notebook counts its sub-notebooks too, an expanded one only itself
+	const countNotes = (id, deep) => state.notes.filter(n => n.parent_id === id).length
+		+ (deep ? state.folders.filter(f => f.parent_id === id).reduce((sum, f) => sum + countNotes(f.id, true), 0) : 0);
+
 	function render() {
 		const root = document.getElementById('ot-root');
 		if (!root || !state || editing || drag) return;
@@ -55,7 +71,7 @@
 				const dot = color ? el('span', 'ot-dot') : '';
 				if (dot) dot.style.background = color;
 				const filled = state.folders.some(c => c.parent_id === f.id) || state.notes.some(n => n.parent_id === f.id);
-				node.append(arrow(filled ? open.has(f.id) : null), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()));
+				node.append(arrow(filled ? open.has(f.id) : null), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()), count(countNotes(f.id, !open.has(f.id))));
 				list.append(node);
 				if (!open.has(f.id)) return;
 				walk(f.id, depth + 1, color);
@@ -69,7 +85,18 @@
 				});
 			});
 		};
+		if (showAll) {
+			[...state.notes].sort((a, b) => b.user_updated_time - a.user_updated_time)
+				.forEach(n => list.append(noteRow(n, 0, '', { parent: n.parent_id })));
+		} else {
 		walk('', 0, '');
+		if (state.conflicts.length) {
+			const bad = row(0, '', { conflictRoot: '1' });
+			bad.classList.add('ot-conflicts');
+			bad.append(arrow(conflictsOpen), icon('conflict'), el('span', 'ot-title', state.t.conflicts), count(state.conflicts.length));
+			list.append(bad);
+			if (conflictsOpen) state.conflicts.forEach(n => list.append(noteRow(n, 1, '', { conflict: '1' })));
+		}
 
 		const branch = (depth, open, label, data) => {
 			const node = row(depth, '', data);
@@ -106,7 +133,7 @@
 				const ids = new Set(state.tagNotes[tag.id]);
 				const tagged = state.notes.filter(n => ids.has(n.id));
 				const open = state.openTags.includes(tag.id);
-				branch(0, tagged.length ? open : null, tag.title, { tag: tag.id });
+				branch(0, tagged.length ? open : null, tag.title, { tag: tag.id }).append(count(tagged.length));
 				if (!open) return;
 				tagged.sort(byTitle).forEach(n => {
 					const item = row(1, '', { note: n.id, inTag: tag.id });
@@ -118,6 +145,8 @@
 			});
 		}
 
+		}
+
 		const header = el('div', 'ot-header');
 		const headerButton = (label, title, message) => {
 			const button = el('button', '', label);
@@ -125,7 +154,11 @@
 			button.onclick = () => send(message);
 			return button;
 		};
-		header.append(el('span', 'ot-heading', state.t.title), headerButton('⇅', state.t.collapse, { type: 'collapseAll' }), headerButton('+', state.t.newRoot, { type: 'newFolder' }));
+		const allButton = el('button', showAll ? 'ot-active' : '');
+		allButton.title = state.t.all;
+		allButton.append(icon('all'));
+		allButton.onclick = () => { showAll = !showAll; render(); };
+		header.append(el('span', 'ot-heading', showAll ? state.t.all : state.t.title), allButton, headerButton('⇅', state.t.collapse, { type: 'collapseAll' }), headerButton('+', state.t.newRoot, { type: 'newFolder' }));
 		const footer = el('div', 'ot-footer');
 		if (state.sync.time) footer.append(el('div', 'ot-status', `${state.sync.errors ? state.t.failed : state.t.done}: ${state.sync.time}`));
 		const button = el('button', 'ot-sync', state.sync.running ? `✕ ${state.t.cancel}` : `⟳ ${state.t.sync}`);
@@ -170,7 +203,7 @@
 	function showMenu(event, target) {
 		closeMenu();
 		const data = target ? target.dataset : {};
-		if (data.tagRoot) return;
+		if (data.tagRoot || data.conflictRoot) return;
 		const menu = el('div', 'ot-menu');
 		let gap = false;
 		const separator = () => { gap = menu.childElementCount > 0; };
@@ -192,6 +225,8 @@
 			if (data[TRASH] === 'note') add(state.t.purge, { type: 'purge', id: data.id }, null, 'ot-danger');
 			separator();
 			add(state.t.empty, { type: 'emptyTrash' }, null, 'ot-danger');
+		} else if (data.conflict) {
+			remove('note', data.note);
 		} else if (data.tag) {
 			add(state.t.rename, null, () => startRename(target));
 			remove('tag', data.tag);
@@ -238,6 +273,7 @@
 		closeMenu();
 		const target = event.target.closest('.ot-row');
 		if (!target) return;
+		if (target.dataset.conflictRoot) { conflictsOpen = !conflictsOpen; render(); return; }
 		if (target.dataset.tagRoot) { send({ type: 'toggleTags' }); return; }
 		if (target.dataset.tag) { send({ type: 'toggleTag', id: target.dataset.tag }); return; }
 		if (target.dataset.trashRoot) { trashOpen = !trashOpen; render(); return; }

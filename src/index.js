@@ -2,9 +2,9 @@
 const FOLDER = 2; // Joplin ModelType.Folder
 const COLOR_KEY = 'color';
 const STRINGS = {
-	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors', title: 'Notebooks', tags: 'Tags', editTags: 'Tags…', untag: 'Remove this tag', collapse: 'Collapse / expand all', rename: 'Rename', del: 'Delete', trash: 'Trash', restore: 'Restore', purge: 'Delete permanently', empty: 'Empty trash', askDelete: 'Move to trash', askMove: 'Move the notebook' },
-	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками', title: 'Блокноты', tags: 'Теги', editTags: 'Теги…', untag: 'Убрать этот тег', collapse: 'Свернуть / развернуть все', rename: 'Переименовать', del: 'Удалить', trash: 'Корзина', restore: 'Восстановить', purge: 'Удалить навсегда', empty: 'Очистить корзину', askDelete: 'Переместить в корзину', askMove: 'Переместить блокнот' },
-	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками', title: 'Нотатники', tags: 'Теги', editTags: 'Теги…', untag: 'Прибрати цей тег', collapse: 'Згорнути / розгорнути все', rename: 'Перейменувати', del: 'Видалити', trash: 'Кошик', restore: 'Відновити', purge: 'Видалити назавжди', empty: 'Очистити кошик', askDelete: 'Перемістити в кошик', askMove: 'Перемістити нотатник' },
+	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors', title: 'Notebooks', all: 'All notes', conflicts: 'Conflicts', tags: 'Tags', editTags: 'Tags…', untag: 'Remove this tag', collapse: 'Collapse / expand all', rename: 'Rename', del: 'Delete', trash: 'Trash', restore: 'Restore', purge: 'Delete permanently', empty: 'Empty trash', askDelete: 'Move to trash', askMove: 'Move the notebook' },
+	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками', title: 'Блокноты', all: 'Все заметки', conflicts: 'Конфликты', tags: 'Теги', editTags: 'Теги…', untag: 'Убрать этот тег', collapse: 'Свернуть / развернуть все', rename: 'Переименовать', del: 'Удалить', trash: 'Корзина', restore: 'Восстановить', purge: 'Удалить навсегда', empty: 'Очистить корзину', askDelete: 'Переместить в корзину', askMove: 'Переместить блокнот' },
+	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками', title: 'Нотатники', all: 'Усі нотатки', conflicts: 'Конфлікти', tags: 'Теги', editTags: 'Теги…', untag: 'Прибрати цей тег', collapse: 'Згорнути / розгорнути все', rename: 'Перейменувати', del: 'Видалити', trash: 'Кошик', restore: 'Відновити', purge: 'Видалити назавжди', empty: 'Очистити кошик', askDelete: 'Перемістити в кошик', askMove: 'Перемістити нотатник' },
 };
 
 async function fetchAll(path, fields, extra) {
@@ -41,11 +41,12 @@ joplin.plugins.register({
 		const openTags = new Set();
 
 		async function getState() {
-			const all = { include_deleted: '1' }; // Joplin only accepts the string
+			const all = { include_deleted: '1', include_conflicts: '1' }; // Joplin only accepts the string
 			const allFolders = await fetchAll(['folders'], 'id,parent_id,title,icon,deleted_time', all);
-			const allNotes = await fetchAll(['notes'], 'id,parent_id,title,is_todo,todo_completed,deleted_time', all);
+			const allNotes = await fetchAll(['notes'], 'id,parent_id,title,is_todo,todo_completed,deleted_time,is_conflict,user_updated_time', all);
 			const folders = allFolders.filter(f => !f.deleted_time);
-			const notes = allNotes.filter(n => !n.deleted_time);
+			const notes = allNotes.filter(n => !n.deleted_time && !n.is_conflict);
+			const conflicts = allNotes.filter(n => !n.deleted_time && n.is_conflict);
 			const trash = {
 				folders: allFolders.filter(f => f.deleted_time).map(f => ({ id: f.id, parent_id: f.parent_id, title: f.title })),
 				notes: allNotes.filter(n => n.deleted_time).map(n => ({ id: n.id, parent_id: n.parent_id, title: n.title })),
@@ -86,6 +87,7 @@ joplin.plugins.register({
 				selected,
 				expanded: [...expanded],
 				notes,
+				conflicts,
 				trash,
 				folders: folders.map(f => {
 					let emoji = '';

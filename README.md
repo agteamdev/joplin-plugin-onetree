@@ -8,10 +8,9 @@ Joplin plugin that does one thing: shows notebooks and notes in a single tree in
 
 - **One tree:** notebooks and their notes together, expanded state is remembered.
 - **Familiar actions:** create, rename, delete, drag and drop, collapse or expand all.
-- **Tags, Trash and Sync:** in the same places you expect them.
+- **Tags, Trash, Conflicts and Sync:** where you expect them. Conflicts appear only when there are any.
+- **All notes and counters:** a header button lists every note, and notebooks and tags show note counts.
 - **Colors:** right click a notebook; sub-notebooks inherit the color, and it syncs between devices.
-
-The panel does not have "All notes", note counters or the Conflicts notebook. Show the standard sidebar when you need them.
 
 ## Language
 
