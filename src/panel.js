@@ -53,9 +53,9 @@
 		node.append(el('span', 'ot-arrow'), icon(noteKind(n)), el('span', 'ot-title', n.title || state.t.untitled));
 		return node;
 	};
-	// Like Joplin: a collapsed notebook counts its sub-notebooks too, an expanded one only itself
-	const countNotes = (id, deep) => state.notes.filter(n => n.parent_id === id).length
-		+ (deep ? state.folders.filter(f => f.parent_id === id).reduce((sum, f) => sum + countNotes(f.id, true), 0) : 0);
+	// Notes of a notebook together with all its sub-notebooks
+	const countNotes = id => state.notes.filter(n => n.parent_id === id).length
+		+ state.folders.filter(f => f.parent_id === id).reduce((sum, f) => sum + countNotes(f.id), 0);
 
 	function render() {
 		const root = document.getElementById('ot-root');
@@ -71,7 +71,7 @@
 				const dot = color ? el('span', 'ot-dot') : '';
 				if (dot) dot.style.background = color;
 				const filled = state.folders.some(c => c.parent_id === f.id) || state.notes.some(n => n.parent_id === f.id);
-				node.append(arrow(filled ? open.has(f.id) : null), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()), count(countNotes(f.id, !open.has(f.id))));
+				node.append(arrow(filled ? open.has(f.id) : null), dot, el('span', 'ot-title', `${f.emoji} ${f.title || state.t.untitled}`.trim()), count(countNotes(f.id)));
 				list.append(node);
 				if (!open.has(f.id)) return;
 				walk(f.id, depth + 1, color);
@@ -89,7 +89,6 @@
 			[...state.notes].sort((a, b) => b.user_updated_time - a.user_updated_time)
 				.forEach(n => list.append(noteRow(n, 0, '', { parent: n.parent_id })));
 		} else {
-		walk('', 0, '');
 		if (state.conflicts.length) {
 			const bad = row(0, '', { conflictRoot: '1' });
 			bad.classList.add('ot-conflicts');
@@ -97,6 +96,7 @@
 			list.append(bad);
 			if (conflictsOpen) state.conflicts.forEach(n => list.append(noteRow(n, 1, '', { conflict: '1' })));
 		}
+		walk('', 0, '');
 
 		const branch = (depth, open, label, data) => {
 			const node = row(depth, '', data);
