@@ -32,7 +32,7 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 .ot-menu { position: fixed; z-index: 10; display: flex; flex-direction: column; min-width: 180px; padding: 4px 0; border: 1px solid var(--joplin-divider-color); border-radius: 6px; background: var(--joplin-background-color); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
 .ot-menu > button { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 4px 12px; cursor: pointer; }
 .ot-menu > button:hover { background: var(--joplin-background-color-hover3); }
-.ot-menu > .ot-danger { color: var(--joplin-color-error, #e5534b); }
+.ot-menu > .ot-danger { color: #e5484d; }
 .ot-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--joplin-divider-color); }
 .ot-swatches { display: flex; justify-content: space-between; gap: 5px; padding: 4px 12px; }
 .ot-swatches button { width: 13px; height: 13px; flex: none; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
@@ -43,6 +43,8 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 /* Faint line between the panel and the editor */
 #ot-root { border-right: 1px solid color-mix(in srgb, var(--joplin-color) 8%, transparent); }
 .ot-count { flex: none; opacity: .5; font-size: .9em; }
-.ot-conflicts { color: var(--joplin-color-error, #e5534b); }
+.ot-conflicts { color: #e5484d; }
 .ot-header button.ot-active { background: var(--joplin-background-color-hover3); }
 .ot-header .ot-icon { display: block; margin: auto; width: 17px; height: 17px; opacity: 1; }
+.ot-menu { max-height: 100vh; overflow-y: auto; }
+.ot-menu > * { flex: none; }

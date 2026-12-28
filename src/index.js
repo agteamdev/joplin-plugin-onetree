@@ -2,9 +2,9 @@
 const FOLDER = 2; // Joplin ModelType.Folder
 const COLOR_KEY = 'color';
 const STRINGS = {
-	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors', title: 'Notebooks', all: 'All notes', conflicts: 'Conflicts', tags: 'Tags', editTags: 'Tags…', untag: 'Remove this tag', collapse: 'Collapse / expand all', rename: 'Rename', del: 'Delete', trash: 'Trash', restore: 'Restore', purge: 'Delete permanently', empty: 'Empty trash', askDelete: 'Move to trash', askMove: 'Move the notebook' },
-	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками', title: 'Блокноты', all: 'Все заметки', conflicts: 'Конфликты', tags: 'Теги', editTags: 'Теги…', untag: 'Убрать этот тег', collapse: 'Свернуть / развернуть все', rename: 'Переименовать', del: 'Удалить', trash: 'Корзина', restore: 'Восстановить', purge: 'Удалить навсегда', empty: 'Очистить корзину', askDelete: 'Переместить в корзину', askMove: 'Переместить блокнот' },
-	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками', title: 'Нотатники', all: 'Усі нотатки', conflicts: 'Конфлікти', tags: 'Теги', editTags: 'Теги…', untag: 'Прибрати цей тег', collapse: 'Згорнути / розгорнути все', rename: 'Перейменувати', del: 'Видалити', trash: 'Кошик', restore: 'Відновити', purge: 'Видалити назавжди', empty: 'Очистити кошик', askDelete: 'Перемістити в кошик', askMove: 'Перемістити нотатник' },
+	en: { newNote: 'New note', newSub: 'New sub-notebook', newRoot: 'New notebook', noColor: 'No color (inherit)', toggle: 'One Tree: show/hide panel', columns: 'One Tree: show/hide standard sidebar and note list', untitled: 'Untitled', loading: 'Loading…', sync: 'Synchronise', cancel: 'Cancel', done: 'Completed', failed: 'Completed with errors', title: 'Notebooks', move: 'Move to notebook…', edit: 'Edit', duplicate: 'Duplicate', toggleType: 'Switch between note and to-do', newWindow: 'Open in new window', external: 'Edit in external editor', copyMd: 'Copy Markdown link', copyLink: 'Copy external link', export: 'Export', properties: 'Note properties', all: 'All notes', conflicts: 'Conflicts', tags: 'Tags', editTags: 'Tags…', untag: 'Remove this tag', collapse: 'Collapse / expand all', rename: 'Rename', del: 'Delete', trash: 'Trash', restore: 'Restore', purge: 'Delete permanently', empty: 'Empty trash', askDelete: 'Move to trash', askMove: 'Move the notebook' },
+	ru: { newNote: 'Новая заметка', newSub: 'Новый подблокнот', newRoot: 'Новый блокнот', noColor: 'Без цвета (наследовать)', toggle: 'One Tree: показать/скрыть панель', columns: 'One Tree: показать/скрыть штатные боковую панель и список заметок', untitled: 'Без названия', loading: 'Загрузка…', sync: 'Синхронизировать', cancel: 'Отмена', done: 'Завершено', failed: 'Завершено с ошибками', title: 'Блокноты', move: 'Переместить в блокнот…', edit: 'Правка', duplicate: 'Дублировать', toggleType: 'Переключить: заметка / задача', newWindow: 'Открыть в новом окне', external: 'Изменить во внешнем редакторе', copyMd: 'Копировать ссылку Markdown', copyLink: 'Копировать внешнюю ссылку', export: 'Экспорт', properties: 'Свойства заметки', all: 'Все заметки', conflicts: 'Конфликты', tags: 'Теги', editTags: 'Теги…', untag: 'Убрать этот тег', collapse: 'Свернуть / развернуть все', rename: 'Переименовать', del: 'Удалить', trash: 'Корзина', restore: 'Восстановить', purge: 'Удалить навсегда', empty: 'Очистить корзину', askDelete: 'Переместить в корзину', askMove: 'Переместить блокнот' },
+	uk: { newNote: 'Нова нотатка', newSub: 'Новий піднотатник', newRoot: 'Новий нотатник', noColor: 'Без кольору (успадкувати)', toggle: 'One Tree: показати/сховати панель', columns: 'One Tree: показати/сховати штатні бічну панель і список нотаток', untitled: 'Без назви', loading: 'Завантаження…', sync: 'Синхронізувати', cancel: 'Скасувати', done: 'Завершено', failed: 'Завершено з помилками', title: 'Нотатники', move: 'Перемістити в нотатник…', edit: 'Редагувати', duplicate: 'Дублювати', toggleType: 'Перемкнути: нотатка / завдання', newWindow: 'Відкрити в новому вікні', external: 'Редагувати в зовнішньому редакторі', copyMd: 'Копіювати посилання Markdown', copyLink: 'Копіювати зовнішнє посилання', export: 'Експорт', properties: 'Властивості нотатки', all: 'Усі нотатки', conflicts: 'Конфлікти', tags: 'Теги', editTags: 'Теги…', untag: 'Прибрати цей тег', collapse: 'Згорнути / розгорнути все', rename: 'Перейменувати', del: 'Видалити', trash: 'Кошик', restore: 'Відновити', purge: 'Видалити назавжди', empty: 'Очистити кошик', askDelete: 'Перемістити в кошик', askMove: 'Перемістити нотатник' },
 };
 
 async function fetchAll(path, fields, extra) {
@@ -143,6 +143,30 @@ joplin.plugins.register({
 			if (await confirm(`${t.askMove} "${folder.title}" → "${target}"?`)) await joplin.data.put(['folders', msg.id], null, { parent_id: msg.to });
 		}
 
+		// Stock Joplin commands behind the context menu, with the arguments each one expects
+		const COMMANDS = {
+			move: id => ['moveToFolder', [id]],
+			edit: id => ['openFolderDialog', { isNew: false, folderId: id }],
+			duplicate: id => ['duplicateNote', [id]],
+			toggleType: id => ['toggleNoteType', [id]],
+			newWindow: id => ['openNoteInNewWindow', id],
+			external: id => ['startExternalEditing', id],
+			properties: id => ['showNoteProperties', id],
+			pdf: id => ['exportPdf', [id]],
+		};
+
+		async function exportItem(msg) {
+			const dirs = await joplin.views.dialogs.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
+			if (!dirs || !dirs.length) return;
+			// JEX and single-file HTML need a file name, the other formats take the directory
+			let target = dirs[0];
+			if (msg.format === 'jex' || msg.file) {
+				const name = msg.title.replace(/[\\/:*?"<>|]/g, '_').trim() || 'export';
+				target = `${target}/${name}-${Date.now()}.${msg.format}`;
+			}
+			await joplin.commands.execute(msg.kind === 'folder' ? 'exportFolders' : 'exportNotes', [msg.id], msg.format, target);
+		}
+
 		async function act(msg) {
 			if (msg.type === 'toggle') {
 				if (!expanded.delete(msg.id)) expanded.add(msg.id);
@@ -179,6 +203,14 @@ joplin.plugins.register({
 				await joplin.commands.execute('permanentlyDeleteNote', [msg.id]);
 			} else if (msg.type === 'emptyTrash') {
 				await joplin.commands.execute('emptyTrash');
+			} else if (msg.type === 'command') {
+				await joplin.commands.execute(...COMMANDS[msg.name](msg.id));
+			} else if (msg.type === 'copyMd') {
+				await joplin.clipboard.writeText(`[${msg.title.replace(/[[\]]/g, '\\$&')}](:/${msg.id})`);
+			} else if (msg.type === 'copyLink') {
+				await joplin.clipboard.writeText(`joplin://x-callback-url/open${msg.kind === 'folder' ? 'Folder' : 'Note'}?id=${msg.id}`);
+			} else if (msg.type === 'export') {
+				await exportItem(msg);
 			} else if (msg.type === 'sync') {
 				// The command toggles: it starts a sync, or cancels the running one
 				const result = await joplin.commands.execute('synchronize');

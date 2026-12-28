@@ -12,6 +12,7 @@ Joplin plugin that does one thing: shows notebooks and notes in a single tree in
 
 - **One tree:** notebooks and their notes together, expanded state is remembered.
 - **Familiar actions:** create, rename, delete, drag and drop, collapse or expand all.
+- **Context menus:** move to notebook, edit, duplicate, export, copy links and other stock actions.
 - **Tags, Trash, Conflicts and Sync:** where you expect them. Conflicts appear only when there are any.
 - **All notes and counters:** a header button lists every note, and notebooks and tags show note counts.
 - **Colors:** right click a notebook; sub-notebooks inherit the color, and it syncs between devices.
@@ -24,20 +25,19 @@ The plugin has no settings of its own. It follows the language selected in Jopli
 
 ## Install
 
-- **Joplin Plugin Directory:** Tools → Options → Plugins, search for "One Tree", install and restart.
-- **From file:** download `joplin-plugin-onetree-<version>.jpl` from the [releases page](https://github.com/agteamdev/joplin-plugin-onetree/releases), then Tools → Options → Plugins → gear icon → Install from file, and restart.
-
-After installing, drag the panel to the left with View → Change application layout. Hide the standard columns with View → "One Tree: show/hide standard sidebar and note list".
-
-## Development
+Build the plugin:
 
 ```bash
 ./build.sh
 ```
 
+In Joplin open Tools → Options → Plugins → gear icon → Install from file, pick `dist/com.agteamdev.onetree.jpl` and restart.
+
+Drag the panel to the left with View → Change application layout. Hide the standard columns with View → "One Tree: show/hide standard sidebar and note list".
+
 ## Support
 
-[Patreon](https://www.patreon.com/al3xg0r) | [Donate](https://nowpayments.io/donation/al3xg0r)
+[Donate](https://nowpayments.io/donation/al3xg0r)
 
 ## License
 

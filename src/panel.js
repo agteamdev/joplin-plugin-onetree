@@ -199,7 +199,29 @@
 		input.onblur = () => finish(true);
 	}
 
-	// Menu groups: create, edit, delete, then notebook colors
+	// Formats of the stock Export submenu; JEX is offered for notebooks only
+	const FORMATS = {
+		folder: [['JEX', 'jex'], ['RAW', 'raw'], ['Markdown', 'md'], ['Markdown + Front Matter', 'md_frontmatter'], ['HTML file', 'html', true], ['HTML directory', 'html']],
+		note: [['RAW', 'raw'], ['Markdown', 'md'], ['Markdown + Front Matter', 'md_frontmatter'], ['HTML directory', 'html']],
+	};
+
+	// The export list replaces the menu content, there is no room for a flyout
+	function showExport(menu, event, kind, id, title) {
+		const buttons = FORMATS[kind].map(([label, format, file]) => {
+			const button = el('button', '', label);
+			button.onclick = () => { closeMenu(); send({ type: 'export', kind, id, title, format, file }); };
+			return button;
+		});
+		if (kind === 'note') {
+			const pdf = el('button', '', 'PDF');
+			pdf.onclick = () => { closeMenu(); send({ type: 'command', name: 'pdf', id }); };
+			buttons.push(pdf);
+		}
+		menu.replaceChildren(...buttons);
+		place(menu, event);
+	}
+
+	// Menu groups follow the stock sidebar and note list, notebook colors go last
 	function showMenu(event, target) {
 		closeMenu();
 		const data = target ? target.dataset : {};
@@ -214,7 +236,7 @@
 		};
 		const add = (label, message, action, className) => {
 			const button = el('button', className, label);
-			button.onclick = () => { closeMenu(); if (action) action(); else send(message); };
+			button.onclick = click => { click.stopPropagation(); closeMenu(); if (action) action(); else send(message); };
 			append(button);
 		};
 		const title = () => target.querySelector('.ot-title').textContent;
@@ -231,11 +253,24 @@
 			add(state.t.rename, null, () => startRename(target));
 			remove('tag', data.tag);
 		} else if (data.note) {
+			const id = data.note;
+			const name = title();
+			const run = (label, command) => add(label, { type: 'command', name: command, id });
 			if (data.parent) add(state.t.newNote, { type: 'newNote', id: data.parent });
 			separator();
 			add(state.t.rename, null, () => startRename(target));
 			add(state.t.editTags, { type: 'setTags', id: data.note });
+			run(state.t.move, 'move');
+			run(state.t.duplicate, 'duplicate');
+			run(state.t.toggleType, 'toggleType');
 			if (data.inTag) add(state.t.untag, { type: 'untag', id: data.note, tag: data.inTag });
+			separator();
+			run(state.t.newWindow, 'newWindow');
+			run(state.t.external, 'external');
+			add(state.t.copyMd, { type: 'copyMd', id, title: name });
+			add(state.t.copyLink, { type: 'copyLink', kind: 'note', id });
+			add(`${state.t.export} ›`, null, () => { document.body.append(menu); showExport(menu, event, 'note', id, name); });
+			run(state.t.properties, 'properties');
 			separator();
 			remove('note', data.note);
 		} else if (data.folder) {
@@ -243,8 +278,13 @@
 			add(state.t.newNote, { type: 'newNote', id });
 			add(state.t.newSub, { type: 'newFolder', id });
 			separator();
-			add(state.t.rename, null, () => startRename(target));
+			add(state.t.move, { type: 'command', name: 'move', id });
+			add(state.t.edit, { type: 'command', name: 'edit', id });
 			remove('folder', id);
+			separator();
+			const name = state.folders.find(f => f.id === id).title;
+			add(`${state.t.export} ›`, null, () => { document.body.append(menu); showExport(menu, event, 'folder', id, name); });
+			add(state.t.copyLink, { type: 'copyLink', kind: 'folder', id });
 			separator();
 			const swatches = el('div', 'ot-swatches');
 			[...COLORS, ''].forEach(color => {
