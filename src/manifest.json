@@ -1,12 +1,23 @@
 {
-  "manifest_version": 1,
-  "id": "com.agteamdev.onetree",
-  "app_min_version": "3.0",
-  "version": "1.5.1",
-  "name": "One Tree",
-  "description": "Notebooks and notes in one tree with notebook colors.",
-  "author": "agteamdev",
-  "homepage_url": "https://github.com/agteamdev/joplin-plugin-onetree",
-  "repository_url": "https://github.com/agteamdev/joplin-plugin-onetree",
-  "platforms": ["desktop"]
+	"manifest_version": 1,
+	"id": "com.agteamdev.onetree",
+	"app_min_version": "3.0",
+	"version": "1.6.0",
+	"name": "One Tree",
+	"description": "Notebooks and notes in a single tree, with notebook colors. The familiar sidebar actions in one column, nothing extra on top.",
+	"author": "al3xg0r",
+	"homepage_url": "https://github.com/agteamdev/joplin-plugin-onetree",
+	"repository_url": "https://github.com/agteamdev/joplin-plugin-onetree",
+	"categories": ["productivity", "appearance"],
+	"icons": { "256": "docs/icon_256.png" },
+	"promo_tile": {
+		"src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-onetree/main/docs/one-tree.jpg",
+		"label": "One Tree: a tree with notes and notebooks on its branches, next to the plugin name"
+	},
+	"screenshots": [
+		{ "src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-onetree/main/docs/screenshot-themes.png", "label": "The tree in dark and light themes, with and without notebook colors" },
+		{ "src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-onetree/main/docs/screenshot-menu.png", "label": "Right click menu of a notebook with the color swatches" }
+	],
+	"keywords": ["joplin-plugin", "joplin", "plugin", "tree", "sidebar", "notebooks", "colors"],
+	"platforms": ["desktop"]
 }

@@ -18,16 +18,27 @@ async function fetchAll(path, fields, extra) {
 	return items;
 }
 
-async function locale() {
-	if (joplin.settings.globalValues) return (await joplin.settings.globalValues(['locale']))[0];
-	return joplin.settings.globalValue('locale');
+async function globalSetting(key) {
+	if (joplin.settings.globalValues) return (await joplin.settings.globalValues([key]))[0];
+	return joplin.settings.globalValue(key);
+}
+
+// Date and time in the formats chosen in Joplin settings
+function formatDate(date, dateFormat, timeFormat) {
+	const two = n => String(n).padStart(2, '0');
+	const parts = {
+		YYYY: date.getFullYear(), YY: two(date.getFullYear() % 100), MM: two(date.getMonth() + 1), DD: two(date.getDate()), D: date.getDate(),
+		HH: two(date.getHours()), h: date.getHours() % 12 || 12, mm: two(date.getMinutes()), A: date.getHours() < 12 ? 'AM' : 'PM',
+	};
+	return `${dateFormat} ${timeFormat}`.replace(/YYYY|YY|MM|DD|D|HH|h|mm|A/g, key => parts[key]);
 }
 
 joplin.plugins.register({
 	onStart: async function() {
-		const lang = String(await locale() || 'en').replace('_', '-');
+		const lang = String(await globalSetting('locale') || 'en').replace('_', '-');
 		const t = STRINGS[lang.slice(0, 2)] || STRINGS.en;
 		const sync = { running: false, time: '', errors: false };
+		let syncStart = 0;
 		await joplin.settings.registerSettings({
 			expanded: { type: 2, value: '[]', public: false, label: 'Expanded notebooks' },
 		});
@@ -171,7 +182,7 @@ joplin.plugins.register({
 			} else if (msg.type === 'sync') {
 				// The command toggles: it starts a sync, or cancels the running one
 				const result = await joplin.commands.execute('synchronize');
-				if (result === 'sync') sync.running = true;
+				if (result === 'sync') { sync.running = true; syncStart = Date.now(); }
 			} else if (msg.type === 'newFolder') {
 				await joplin.commands.execute('newFolder', msg.id || null);
 			}
@@ -214,12 +225,16 @@ joplin.plugins.register({
 		await joplin.workspace.onSyncComplete(async event => {
 			sync.running = false;
 			sync.errors = !!(event && event.withErrors);
-			sync.time = new Date().toLocaleString(lang);
+			const ms = syncStart ? Date.now() - syncStart : 0;
+			const took = ms ? ` (${ms < 1000 ? `${ms}ms` : `${Math.round(ms / 1000)}s`})` : '';
+			sync.time = formatDate(new Date(), await globalSetting('dateFormat') || 'DD/MM/YYYY', await globalSetting('timeFormat') || 'HH:mm') + took;
+			syncStart = 0;
 			await safeRefresh();
 		});
 		try {
 			await joplin.workspace.onSyncStart(async () => {
 				sync.running = true;
+				syncStart = Date.now();
 				await safeRefresh();
 			});
 		} catch (e) { console.warn('One Tree: no sync start event in this Joplin version', e); }

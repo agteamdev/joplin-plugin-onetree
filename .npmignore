@@ -1,0 +1,8 @@
+*.md
+!README.md
+/*.jpl
+/src
+/dist
+/release
+/docs
+build.sh

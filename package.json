@@ -1,0 +1,13 @@
+{
+  "name": "joplin-plugin-onetree",
+  "version": "1.6.0",
+  "description": "Notebooks and notes in a single tree for Joplin, with notebook colors.",
+  "author": "al3xg0r",
+  "license": "MIT",
+  "homepage": "https://github.com/agteamdev/joplin-plugin-onetree#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/agteamdev/joplin-plugin-onetree.git" },
+  "bugs": { "url": "https://github.com/agteamdev/joplin-plugin-onetree/issues" },
+  "keywords": ["joplin-plugin", "joplin", "tree", "sidebar", "notebooks"],
+  "files": ["publish"],
+  "scripts": { "dist": "./build.sh", "prepare": "./build.sh" }
+}
