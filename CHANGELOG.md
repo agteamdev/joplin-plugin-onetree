@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1
+
+- Export is a second level menu.
+- Added French, German, Spanish, Italian and Portuguese.
+- The last opened note is restored after a restart.
+
 ## 1.6.0 - 2026-12-28
 
 First public release.

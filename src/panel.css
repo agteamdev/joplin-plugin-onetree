@@ -48,3 +48,5 @@ body { overflow: hidden; background: var(--joplin-background-color); color: var(
 .ot-header .ot-icon { display: block; margin: auto; width: 17px; height: 17px; opacity: 1; }
 .ot-menu { max-height: 100vh; overflow-y: auto; }
 .ot-menu > * { flex: none; }
+.ot-menu > .ot-parent::after { content: "›"; float: right; padding-left: 12px; }
+.ot-sub { z-index: 11; min-width: 0; white-space: nowrap; }

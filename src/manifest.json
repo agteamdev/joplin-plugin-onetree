@@ -2,7 +2,7 @@
 	"manifest_version": 1,
 	"id": "com.agteamdev.onetree",
 	"app_min_version": "3.0",
-	"version": "1.6.0",
+	"version": "1.6.1",
 	"name": "One Tree",
 	"description": "Notebooks and notes in a single tree, with notebook colors. The familiar sidebar actions in one column, nothing extra on top.",
 	"author": "al3xg0r",

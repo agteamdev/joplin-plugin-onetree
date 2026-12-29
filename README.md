@@ -21,7 +21,7 @@ Joplin plugin that does one thing: shows notebooks and notes in a single tree in
 
 ## Language
 
-The plugin has no settings of its own. It follows the language selected in Joplin's global settings: English, Russian or Ukrainian (English for any other language).
+The plugin has no settings of its own. It follows the language selected in Joplin's global settings: English (default), Français, Deutsch, Español, Italiano, Português, Українська, Русский.
 
 ## Install
 

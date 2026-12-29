@@ -201,24 +201,34 @@
 
 	// Formats of the stock Export submenu; JEX is offered for notebooks only
 	const FORMATS = {
-		folder: [['JEX', 'jex'], ['RAW', 'raw'], ['Markdown', 'md'], ['Markdown + Front Matter', 'md_frontmatter'], ['HTML file', 'html', true], ['HTML directory', 'html']],
-		note: [['RAW', 'raw'], ['Markdown', 'md'], ['Markdown + Front Matter', 'md_frontmatter'], ['HTML directory', 'html']],
+		folder: [['JEX', 'jex'], ['RAW', 'raw'], ['Markdown', 'md'], ['Markdown + Front Matter', 'md_frontmatter'], ['htmlFile', 'html', true], ['htmlDir', 'html']],
+		note: [['RAW', 'raw'], ['Markdown', 'md'], ['Markdown + Front Matter', 'md_frontmatter'], ['htmlDir', 'html']],
 	};
 
-	// The export list replaces the menu content, there is no room for a flyout
-	function showExport(menu, event, kind, id, title) {
-		const buttons = FORMATS[kind].map(([label, format, file]) => {
+	// Second level next to its parent item. The panel is a frame, so the menu cannot leave it
+	function showExport(item, kind, id, title) {
+		if (document.querySelector('.ot-sub')) return;
+		const sub = el('div', 'ot-menu ot-sub');
+		const add = (label, message) => {
 			const button = el('button', '', label);
-			button.onclick = () => { closeMenu(); send({ type: 'export', kind, id, title, format, file }); };
-			return button;
-		});
-		if (kind === 'note') {
-			const pdf = el('button', '', 'PDF');
-			pdf.onclick = () => { closeMenu(); send({ type: 'command', name: 'pdf', id }); };
-			buttons.push(pdf);
+			button.onclick = () => { closeMenu(); send(message); };
+			sub.append(button);
+		};
+		FORMATS[kind].forEach(([label, format, file]) => add(state.t[label] || label, { type: 'export', kind, id, title, format, file }));
+		if (kind === 'note') add('PDF', { type: 'command', name: 'pdf', id });
+		document.body.append(sub);
+		const from = item.getBoundingClientRect();
+		const width = sub.offsetWidth;
+		const height = sub.offsetHeight;
+		// Beside the menu when there is room, else below or above the item so it stays visible
+		let left = from.right + width <= window.innerWidth ? from.right : from.left - width;
+		let top = from.top;
+		if (left < 0) {
+			left = window.innerWidth - width - 4;
+			top = from.bottom + height <= window.innerHeight ? from.bottom : from.top - height;
 		}
-		menu.replaceChildren(...buttons);
-		place(menu, event);
+		sub.style.left = `${Math.max(0, left)}px`;
+		sub.style.top = `${Math.max(0, Math.min(top, window.innerHeight - height))}px`;
 	}
 
 	// Menu groups follow the stock sidebar and note list, notebook colors go last
@@ -238,6 +248,15 @@
 			const button = el('button', className, label);
 			button.onclick = click => { click.stopPropagation(); closeMenu(); if (action) action(); else send(message); };
 			append(button);
+		};
+		const addExport = (kind, id, name) => {
+			const button = el('button', 'ot-parent', state.t.export);
+			button.onmouseenter = button.onclick = () => showExport(button, kind, id, name);
+			append(button);
+		};
+		menu.onmouseover = over => {
+			const hovered = over.target.closest('button');
+			if (hovered && !hovered.classList.contains('ot-parent')) document.querySelector('.ot-sub')?.remove();
 		};
 		const title = () => target.querySelector('.ot-title').textContent;
 		const remove = (kind, id) => add(state.t.del, { type: 'delete', kind, id, title: title() }, null, 'ot-danger');
@@ -269,7 +288,7 @@
 			run(state.t.external, 'external');
 			add(state.t.copyMd, { type: 'copyMd', id, title: name });
 			add(state.t.copyLink, { type: 'copyLink', kind: 'note', id });
-			add(`${state.t.export} ›`, null, () => { document.body.append(menu); showExport(menu, event, 'note', id, name); });
+			addExport('note', id, name);
 			run(state.t.properties, 'properties');
 			separator();
 			remove('note', data.note);
@@ -283,7 +302,7 @@
 			remove('folder', id);
 			separator();
 			const name = state.folders.find(f => f.id === id).title;
-			add(`${state.t.export} ›`, null, () => { document.body.append(menu); showExport(menu, event, 'folder', id, name); });
+			addExport('folder', id, name);
 			add(state.t.copyLink, { type: 'copyLink', kind: 'folder', id });
 			separator();
 			const swatches = el('div', 'ot-swatches');
