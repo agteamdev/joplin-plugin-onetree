@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.6.1
+## 1.6.1 - 2026-12-29
 
 - Export is a second level menu.
 - Added French, German, Spanish, Italian and Portuguese.
