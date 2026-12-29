@@ -25,6 +25,7 @@ The plugin has no settings of its own. It follows the language selected in Jopli
 
 ## Install
 
+- **Joplin Plugin Directory:** open Tools → Options → Plugins, search for "One Tree", install and restart. See also the [plugin page](https://joplinapp.org/plugins/plugin/com.agteamdev.onetree/).
 - **From file:** download `joplin-plugin-onetree-<version>.jpl` from the [releases page](https://github.com/agteamdev/joplin-plugin-onetree/releases), then in Joplin open Tools → Options → Plugins → gear icon → Install from file, and restart.
 - **From source:** run the build and install `dist/com.agteamdev.onetree.jpl` the same way.
 
